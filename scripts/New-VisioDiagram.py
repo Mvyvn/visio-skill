@@ -1,5 +1,5 @@
 """
-Visio COM automation - Python engine.
+Visio COM automation and optional portable VSDX generation.
 Replaces PowerShell version to avoid STA/MTA COM threading deadlocks.
 
 Usage:
@@ -12,8 +12,6 @@ import argparse
 import json
 import os
 import sys
-
-import win32com.client
 
 # Import layout engine modules
 try:
@@ -354,6 +352,12 @@ def add_sequence_diagram(visio, page, spec: dict):
 
 # ── Main ──────────────────────────────────────────────────────
 
+def select_backend(backend, platform):
+    if backend == 'auto':
+        return 'com' if platform == 'win32' else 'portable'
+    return backend
+
+
 def main():
     parser = argparse.ArgumentParser(description="Generate Visio .vsdx from JSON spec")
     parser.add_argument("spec", help="Path to JSON spec file")
@@ -362,7 +366,30 @@ def main():
     parser.add_argument("--diagnostics", action="store_true", help="Print diagnostics")
     parser.add_argument("--no-layout", action="store_true", help="Disable auto-layout engine")
     parser.add_argument("--strict", action="store_true", help="Fail on collisions instead of warning")
+    parser.add_argument("--backend", choices=("auto", "com", "portable"), default="auto",
+                        help="Default: COM on Windows, portable elsewhere. No silent fallback.")
     args = parser.parse_args()
+
+    if select_backend(args.backend, sys.platform) == 'portable':
+        if args.visible:
+            parser.error('--visible requires the Windows COM backend')
+        # Let the portable path validate unmodified JSON before any auto-layout.
+        from visio_portable import main as portable_main
+        options = []
+        if args.no_layout:
+            options.append('--no-layout')
+        if args.strict:
+            options.append('--strict')
+        if args.diagnostics:
+            options.append('--diagnostics')
+        return portable_main(['draw', *options, '--', args.spec, args.output])
+
+    if sys.platform != 'win32':
+        parser.error('Visio COM requires Windows. Use --backend portable.')
+    try:
+        import win32com.client
+    except ImportError:
+        parser.error('Visio COM needs pywin32 and desktop Visio. Install them or use --backend portable.')
 
     spec_path = os.path.abspath(args.spec)
     output_path = os.path.abspath(args.output)

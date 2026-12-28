@@ -1,0 +1,16 @@
+{
+  "type": "sequence",
+  "title": "文档生成时序",
+  "actors": [
+    {"id":"user", "name":"作者", "type":"actor"},
+    {"id":"tool", "name":"生成器", "type":"system"},
+    {"id":"draw", "name":"本地渲染器", "type":"external"}
+  ],
+  "messages": [
+    {"from":"user", "to":"tool", "text":"提供图表定义", "type":"sync"},
+    {"from":"tool", "to":"draw", "text":"请求预览指定页面"},
+    {"from":"draw", "to":"tool", "text":"返回高清图片", "type":"return"},
+    {"from":"tool", "to":"user", "text":"交付源图和 Word 文档", "type":"return"}
+  ],
+  "layout": {"actorSpacing":2.8, "messageSpacing":0.55}
+}

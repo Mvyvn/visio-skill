@@ -1,10 +1,21 @@
 # visio-skill
 
-这是一个 AI Agent 技能（Skill），通过调用本地 Visio COM 接口自动化生成或修改 Microsoft Visio `.vsdx` 图表文件。
+这是一个 AI Agent 技能（Skill），可通过 Windows Visio COM 或不依赖 COM 的 Python 后端生成可编辑的 Microsoft Visio `.vsdx` 图表。
 
 ## 简介
 
-该技能使 AI Agent（如 Cursor、Copilot、Antigravity 等）能够在 Windows 计算机上原生创建真实的、可编辑的 Microsoft Visio 图表。它的工作原理是将 Agent 对图表结构的理解转换为声明式的 JSON 配置规范，随后由专用的 Python 脚本解析该规范，并调用本地 Visio COM API 渲染出标准的 `.vsdx` 文件。
+Agent 将图表需求转换成 JSON，再交给 Python 脚本。`--backend auto`（默认）在 Windows 仍使用原来的 Visio COM，在 Linux 使用 `portable`。Windows 无 Visio 时可以显式选择 `--backend portable`；不会在 COM 失败时偷偷切换或把模具图标替换成方框。
+
+**Linux / 无 Visio 快速开始**（Python 3.10+，建议使用独立虚拟环境）：
+
+```sh
+python -m pip install -r requirements-portable.txt
+python scripts/New-VisioDiagram.py examples/portable-flow.json out/flow.vsdx --backend portable --strict
+python scripts/visio_portable.py word out/flow.vsdx out/flow.docx
+python scripts/visio_portable.py check out/flow.vsdx --word out/flow.docx
+```
+
+生成源图不需要 Office。自动渲染需要 LibreOffice Draw 和 Poppler 或 PDFium；已有匹配的 PNG 可用 `word ... --png preview.png`。Word 默认嵌入带预览的完整源图，也可指定 `--mode picture`。双击编辑需要 Windows 桌面 Word、Visio 和允许 OLE 的安全策略。支持的 JSON 子集、模板插图、依赖和验证见[跨平台说明](references/portable.md)。
 
 ## 核心特性
 
@@ -31,7 +42,7 @@
 - `references/visio-stencil-index.md` - Visio 自带图标库完整索引（362个模板库）。
 - `examples/` - 示例 JSON 文件，包含各种类型的图表示例。
 
-## 环境要求
+## Windows COM 后端环境要求
 
 - **Windows 操作系统**
 - 本地已安装 **Microsoft Visio**，且能够正常调用 COM 接口。

@@ -1,19 +1,31 @@
 ---
 name: visio-skill
-description: Generate or modify Microsoft Visio .vsdx diagrams using local Visio COM automation. Use when the user asks Codex to create Visio files, draw flowcharts, architecture diagrams, sequence diagrams, swimlane-style layouts, network topology diagrams, process maps, or to automate shapes/connectors/text in Microsoft Visio on Windows.
+description: Generate editable Microsoft Visio .vsdx diagrams using Windows Visio COM or a portable Python backend on Linux and Windows. Use for Visio flowcharts, architectures, sequence diagrams, swimlanes, network topologies, process maps, Windows COM automation, previews and embedding a Visio drawing in a Word .docx.
 ---
 
 # Visio Skill
 
 ## Workflow
 
-Use local Microsoft Visio COM automation when Visio is installed and the user wants a real `.vsdx` file. Prefer the bundled script for new diagrams:
+Prefer the bundled entry point for new diagrams. It defaults to COM on Windows, portable on Linux. On Windows without desktop Visio or when explicitly requested, use `--backend portable`. No automatic fallback on COM errors.
 
 ```bash
 python "<skill>/scripts/New-VisioDiagram.py" "<diagram.json>" "<diagram.vsdx>"
 ```
 
 Create a JSON spec first, then run the script. Keep output files in the user's requested folder, or in the active workspace when unspecified.
+
+### Portable VSDX, previews and Word insertion
+
+Read `references/portable.md` before using the portable backend. Use `scripts/visio_portable.py doctor` to check the environment. Draw without Office; preview via LibreOffice Draw and Poppler/PDFium, or use a matching PNG supplied to `word`. Use only trusted input documents, always write new files, and visually check the result.
+
+```sh
+python "<skill>/scripts/visio_portable.py" draw diagram.json diagram.vsdx --strict --preview diagram.png --word report.docx
+python "<skill>/scripts/visio_portable.py" word diagram.vsdx revised.docx --png diagram.png --template draft.docx --marker "{{VISIO}}"
+python "<skill>/scripts/visio_portable.py" check diagram.vsdx --word revised.docx
+```
+
+Use the default embed mode for editable Word objects or `--mode picture` for a static PNG. A marker must be one standalone body/table paragraph. `check --word` applies only to embedded copies and does not test desktop activation. Stencils and `--visible` require COM. The existing RTL/image helper preview switches below still use COM; do not promise those paths on Linux.
 
 ### RTL / Verilog Logic Block Diagrams
 
@@ -188,4 +200,4 @@ import win32com.client
 win32com.client.Dispatch("Visio.Application")
 ```
 
-When Visio is unavailable, offer Mermaid, SVG, draw.io, or another importable format instead of pretending the `.vsdx` was created.
+When Visio is unavailable, try the portable backend for supported specifications. If a requested feature needs COM, explain the limit before proposing alternatives. Never claim a file was generated without checking it.

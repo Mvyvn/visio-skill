@@ -1,0 +1,7 @@
+# The wheel provides the emptyable Visio package and dynamic connector master.
+vsdx==0.6.1
+lxml>=5.2,<7
+python-docx>=1.2,<2
+Pillow>=10.2,<14
+# On Linux the system pdftoppm can be used instead.
+pypdfium2>=4.30,<6; sys_platform == 'win32'

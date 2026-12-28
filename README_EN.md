@@ -2,7 +2,16 @@
 
 ## Overview
 
-The **Visio Skill** automatically generates or modifies Microsoft Visio `.vsdx` diagrams using local Visio COM automation. It is designed for Windows environments where Microsoft Visio is installed. Users only need to describe the desired diagram in natural language; the skill handles JSON spec creation and Python script execution behind the scenes.
+The **Visio Skill** generates editable Microsoft Visio `.vsdx` diagrams. `--backend auto` keeps local Visio COM on Windows and selects the portable Python backend elsewhere. Choose `--backend portable` explicitly on Windows without Visio. COM failures never silently switch backends.
+
+```sh
+python -m pip install -r requirements-portable.txt
+python scripts/New-VisioDiagram.py examples/portable-flow.json out/flow.vsdx --backend portable --strict
+python scripts/visio_portable.py word out/flow.vsdx out/flow.docx
+python scripts/visio_portable.py check out/flow.vsdx --word out/flow.docx
+```
+
+Drawing does not require Office. For automatic previews use LibreOffice Draw and Poppler or PDFium; alternatively, pass a matching `--png preview.png` to `word`. Word output defaults to a complete embedded drawing with a PNG preview. Use `--mode picture` for a static image. See [portable setup, limits and tests](references/portable.md).
 
 Version 4.0 also reconstructs editable Visio diagrams from static PNG/JPG images, screenshots, and scans. The local OpenCV parser extracts shapes, lines, table grids, and Gantt bars. For complex images, the agent can add a small annotation overlay instead of redrawing the entire page.
 
@@ -118,9 +127,9 @@ After execution, verify that the `.vsdx` file exists and is non‑empty. If need
 
 ## Compatibility Note
 
-The skill relies on the Windows‑only Visio COM API and requires Python 3.10+ with `pywin32` (`pip install pywin32`). Image reconstruction additionally requires `opencv-python` and `numpy` (`pip install opencv-python numpy`). OCR is optional: install `pytesseract` and a local Tesseract runtime when automatic text extraction is needed. Without OCR, the agent-assisted overlay mode can still reconstruct labels.
+The COM backend requires Windows, desktop Visio, Python 3.10+ and `pywin32` (`pip install pywin32`). Image reconstruction additionally requires `opencv-python` and `numpy` (`pip install opencv-python numpy`). OCR is optional: install `pytesseract` and a local Tesseract runtime when automatic text extraction is needed. Without OCR, the agent-assisted overlay mode can still reconstruct labels.
 
-The skill will not run on macOS or Linux without a Windows VM or remote execution environment. In such cases, consider alternative formats like Mermaid, SVG, or draw.io.
+The portable backend supports basic shapes, glued connectors, lines, labels, multiple pages and basic sequences. Stencil masters and `--visible` still require COM. Existing image/RTL helper preview flags are not ported. Activating an embedded drawing requires desktop Word and Visio on Windows with OLE permitted.
 
 ---
 
